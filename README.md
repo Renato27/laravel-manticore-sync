@@ -77,7 +77,7 @@ Soft deletes are followed: `delete()` removes the document, `restore()` writes i
 | `shouldSyncToManticore()` | `true` | When it returns `false` on save, the document is removed. |
 | `manticoreVectors()` | `[]` | Vectors computed by the app (see [Embeddings](#embeddings)). |
 
-Fields in the document that the index does not have are ignored (a warning is logged).
+Fields in the document that the index does not have are ignored (logged at `debug` level).
 
 ```php
 public function toManticoreDocument(): array
