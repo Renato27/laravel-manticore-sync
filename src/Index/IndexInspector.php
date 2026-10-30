@@ -72,14 +72,16 @@ class IndexInspector
             return $this->buddy;
         }
 
-        $this->buddy = false;
+        $found = false;
 
         foreach ($this->connection()->select('SHOW VERSION') as $row) {
             if (strcasecmp((string) (((array) $row)['Component'] ?? ''), 'Buddy') === 0) {
-                $this->buddy = true;
+                $found = true;
                 break;
             }
         }
+
+        $this->buddy = $found;
 
         return $this->buddy;
     }
