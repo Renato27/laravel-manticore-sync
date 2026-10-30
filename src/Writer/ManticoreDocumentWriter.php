@@ -428,7 +428,7 @@ class ManticoreDocumentWriter implements DocumentWriter
 
     /**
      * The index's vectors that the app or Manticore generates, with the fields they are built from.
-     * An auto-embedding without FROM counts every full-text field as a source.
+     * An auto-embedding without FROM counts every text field as a source (worst case: a needless re-embed).
      *
      * @param  \ManticoreSync\Index\IndexSchema  $schema
      * @param  \Illuminate\Database\Eloquent\Model  $model
@@ -450,7 +450,7 @@ class ManticoreDocumentWriter implements DocumentWriter
 
             if ($sources !== null) {
                 $vectors[$vector] = [
-                    'sources' => $sources ?: array_values(array_filter($schema->fields(), fn (string $field) => $schema->isFullText($field))),
+                    'sources' => $sources ?: array_values(array_filter($schema->fields(), fn (string $field) => $schema->isText($field))),
                     'using'   => null,
                 ];
             }

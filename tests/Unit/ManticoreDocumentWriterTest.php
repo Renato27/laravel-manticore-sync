@@ -30,7 +30,7 @@ beforeEach(function () {
 /**
  * The t5_docs index: stored text, row-wise attributes, a columnar attribute and an app vector.
  */
-function t5Schema(string $emb = "emb float_vector knn_type='hnsw' hnsw_similarity='L2' knn_dims='3'", string $bodyProperties = 'indexed stored'): IndexSchema
+function t5Schema(string $emb = "emb float_vector knn_type='hnsw' hnsw_similarity='L2' knn_dims='3'", string $bodyProperties = 'indexed stored', bool $note = false): IndexSchema
 {
     $desc = [
         (object) ['Field' => 'id', 'Type' => 'bigint', 'Properties' => ''],
@@ -42,6 +42,11 @@ function t5Schema(string $emb = "emb float_vector knn_type='hnsw' hnsw_similarit
         (object) ['Field' => 'score', 'Type' => 'float', 'Properties' => 'columnar'],
         (object) ['Field' => 'emb', 'Type' => 'float_vector', 'Properties' => 'knn'],
     ];
+
+    if ($note) {
+        $desc[] = (object) ['Field' => 'note', 'Type' => 'text', 'Properties' => 'stored'];
+        $emb .= ",\nnote text stored";
+    }
 
     $create = "CREATE TABLE t5_docs (\nid bigint,\ntitle text,\nbody text,\nprice integer,\nupdated_at timestamp,\ntags multi,\nscore float engine='columnar',\n{$emb}\n)";
 
@@ -146,6 +151,29 @@ it('partially replaces a full-text field outside the vector sources without embe
     ]])
         ->and($this->connection->statementsStartingWith('update'))->toBe([])
         ->and(VectorDoc::$embedCalls)->toBe(0);
+});
+
+it('partially replaces a stored-only text field, which UPDATE cannot change', function () {
+    $this->schema = t5Schema(note: true);
+    t5Stored($this, 1);
+
+    t5Writer($this)->sync(new Collection([t5Doc(1, ['note' => 'New note'])]), [1 => ['note', 'price']]);
+
+    expect($this->connection->statementsStartingWith('update'))->toBe([])
+        ->and($this->connection->statementsStartingWith('replace'))->toBe([[
+            'sql'      => 'replace into `t5_docs` set `note` = ?, `price` = ? where `id` = ?',
+            'bindings' => ['New note', 10, 1],
+        ]]);
+});
+
+it('counts a stored-only text field as a source of an auto-embedding without FROM', function () {
+    $this->schema = t5Schema(t5AutoEmbedding(''), note: true);
+    VectorDoc::$vectorSources = [];
+    t5Stored($this, 1);
+
+    t5Writer($this)->sync(new Collection([t5Doc(1, ['note' => 'New note'])]), [1 => ['note']]);
+
+    expect($this->connection->statementsStartingWith('replace')[0]['sql'])->toStartWith('replace into `t5_docs` (`body`, `id`, `note`,');
 });
 
 it('partially replaces a columnar attribute', function () {
