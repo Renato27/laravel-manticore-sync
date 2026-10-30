@@ -62,6 +62,17 @@ class IndexSchema
     }
 
     /**
+     * The DESC type of a field (e.g. `text`, `uint`, `mva`, `float_vector`), null when absent.
+     *
+     * @param  string  $field
+     * @return string|null
+     */
+    public function type(string $field): ?string
+    {
+        return $this->columns[$field]['type'] ?? null;
+    }
+
+    /**
      * @param  string  $field
      * @return bool
      */
