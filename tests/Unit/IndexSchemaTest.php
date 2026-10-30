@@ -166,3 +166,12 @@ it('does not mistake a longer option name for model_name or from', function () {
 
     expect($s->autoEmbeddingSources('emb'))->toBeNull();
 });
+
+it('reports the DESC type of a field', function () {
+    $schema = t4VectorSchema();
+
+    expect($schema->type('title'))->toBe('text')
+        ->and($schema->type('price'))->toBe('uint')
+        ->and($schema->type('emb'))->toBe('float_vector')
+        ->and($schema->type('missing'))->toBeNull();
+});
