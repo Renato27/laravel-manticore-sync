@@ -90,3 +90,21 @@ it('reports Buddy missing and can be marked unavailable', function () {
 it('is bound as a singleton', function () {
     expect(app(IndexInspector::class))->toBe(app(IndexInspector::class));
 });
+
+it('does not cache a failed Buddy lookup', function () {
+    $calls = 0;
+    $connection = Mockery::mock(ConnectionInterface::class);
+    $connection->shouldReceive('select')->with('SHOW VERSION')->andReturnUsing(function () use (&$calls) {
+        if (++$calls === 1) {
+            throw new RuntimeException('gone away');
+        }
+
+        return [(object) ['Component' => 'Buddy', 'Version' => 'v4']];
+    });
+    $resolver = Mockery::mock(ConnectionResolverInterface::class);
+    $resolver->shouldReceive('connection')->with('manticore')->andReturn($connection);
+    $inspector = new IndexInspector($resolver);
+
+    expect(fn () => $inspector->buddyAvailable())->toThrow(RuntimeException::class)
+        ->and($inspector->buddyAvailable())->toBeTrue();
+});

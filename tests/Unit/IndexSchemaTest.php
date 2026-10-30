@@ -14,7 +14,7 @@ function t4VectorSchema(): IndexSchema
             t4Row('id', 'bigint'),
             t4Row('title', 'text', 'indexed stored'),
             t4Row('body', 'text', 'indexed stored'),
-            t4Row('tag', 'string'),
+            t4Row('tag', 'text', 'indexed stored'),
             t4Row('price', 'uint'),
             t4Row('emb', 'float_vector', 'knn'),
         ],
@@ -41,7 +41,7 @@ function t4NotStoredSchema(): IndexSchema
         [
             t4Row('id', 'bigint'),
             t4Row('title', 'text', 'indexed'),
-            t4Row('tag', 'string'),
+            t4Row('tag', 'text', 'indexed stored'),
             t4Row('price', 'uint'),
         ],
         "CREATE TABLE ns (\nid bigint,\ntitle text indexed,\ntag text,\nprice integer\n)"
@@ -59,6 +59,8 @@ it('classifies full-text and stored fields', function () {
 
     expect($s->isFullText('title'))->toBeTrue()
         ->and($s->isStored('title'))->toBeTrue()
+        ->and($s->isFullText('tag'))->toBeTrue()
+        ->and($s->isStored('tag'))->toBeTrue()
         ->and($s->isFullText('price'))->toBeFalse()
         ->and($s->isStored('price'))->toBeFalse()
         ->and($s->allFullTextStored())->toBeTrue();
@@ -134,4 +136,33 @@ it('accepts array rows too', function () {
     );
 
     expect($s->fields())->toBe(['title'])->and($s->isStored('title'))->toBeTrue();
+});
+
+it('classifies a string attribute as row-wise', function () {
+    $s = new IndexSchema(
+        [t4Row('id', 'bigint'), t4Row('code', 'string')],
+        "CREATE TABLE t (\nid bigint,\ncode string\n)"
+    );
+
+    expect($s->isFullText('code'))->toBeFalse()->and($s->isRowWiseAttribute('code'))->toBeTrue();
+});
+
+it('parses uppercase options and ignores trailing table options', function () {
+    $s = new IndexSchema(
+        [t4Row('id', 'bigint'), t4Row('title', 'text', 'indexed stored'), t4Row('price', 'uint'), t4Row('emb', 'float_vector', 'knn')],
+        "CREATE TABLE t (\nid bigint,\ntitle text,\nprice integer ENGINE='columnar',\nemb float_vector KNN_TYPE='hnsw' MODEL_NAME='m/x' FROM='title'\n) min_infix_len='2'"
+    );
+
+    expect($s->autoEmbeddingSources('emb'))->toBe(['title'])
+        ->and($s->isColumnar('price'))->toBeTrue()
+        ->and($s->fields())->toBe(['title', 'price', 'emb']);
+});
+
+it('does not mistake a longer option name for model_name or from', function () {
+    $s = new IndexSchema(
+        [t4Row('id', 'bigint'), t4Row('emb', 'float_vector', 'knn')],
+        "CREATE TABLE t (\nid bigint,\nemb float_vector xmodel_name='a' xfrom='title'\n)"
+    );
+
+    expect($s->autoEmbeddingSources('emb'))->toBeNull();
 });
