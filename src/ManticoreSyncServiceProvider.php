@@ -3,7 +3,9 @@
 namespace ManticoreSync;
 
 use Illuminate\Support\ServiceProvider;
+use ManticoreSync\Contracts\DocumentWriter;
 use ManticoreSync\Index\IndexInspector;
+use ManticoreSync\Writer\ManticoreDocumentWriter;
 
 class ManticoreSyncServiceProvider extends ServiceProvider
 {
@@ -17,6 +19,7 @@ class ManticoreSyncServiceProvider extends ServiceProvider
         $this->mergeConfigFrom(__DIR__ . '/../config/manticore-sync.php', 'manticore-sync');
 
         $this->app->singleton(IndexInspector::class);
+        $this->app->bind(DocumentWriter::class, ManticoreDocumentWriter::class);
     }
 
     /**
