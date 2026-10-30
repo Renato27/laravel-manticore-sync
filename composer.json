@@ -1,0 +1,83 @@
+{
+  "name": "renatomaldonado/laravel-manticore-sync",
+  "description": "Keep Manticore Search indexes in sync with your Eloquent models — observer + queue based, cost-aware about full-text REPLACE and embeddings.",
+  "type": "library",
+  "keywords": [
+    "laravel",
+    "eloquent",
+    "manticore",
+    "manticoresearch",
+    "search",
+    "sync",
+    "queue"
+  ],
+  "license": "MIT",
+  "require": {
+    "php": "^8.1",
+    "illuminate/database": "^10.0|^11.0|^12.0|^13.0",
+    "illuminate/support": "^10.0|^11.0|^12.0|^13.0",
+    "illuminate/queue": "^10.0|^11.0|^12.0|^13.0",
+    "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
+    "illuminate/bus": "^10.0|^11.0|^12.0|^13.0",
+    "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
+    "renatomaldonado/laravel-manticore-eloquent": "*@dev"
+  },
+  "repositories": [
+    {
+      "type": "path",
+      "url": "../laravel-manticore-eloquent",
+      "options": {
+        "symlink": true
+      }
+    }
+  ],
+  "require-dev": {
+    "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
+    "pestphp/pest": "^2.0|^3.0|^4.0",
+    "pestphp/pest-plugin-laravel": "^2.0|^3.0|^4.0",
+    "mockery/mockery": "^1.6"
+  },
+  "autoload": {
+    "psr-4": {
+      "ManticoreSync\\": "src/"
+    }
+  },
+  "autoload-dev": {
+    "psr-4": {
+      "Tests\\": "tests/"
+    }
+  },
+  "scripts": {
+    "test": "vendor/bin/pest",
+    "test:unit": "vendor/bin/pest --testsuite=Unit",
+    "test:integration": "vendor/bin/pest --testsuite=Integration",
+    "test:coverage": "vendor/bin/pest --coverage",
+    "test:coverage-min": "vendor/bin/pest --coverage --min=95"
+  },
+  "authors": [
+    {
+      "name": "renato maldonado",
+      "email": "mallldonado@gmail.com"
+    }
+  ],
+  "extra": {
+    "laravel": {
+      "providers": [
+        "ManticoreSync\\ManticoreSyncServiceProvider"
+      ]
+    }
+  },
+  "config": {
+    "allow-plugins": {
+      "pestphp/pest-plugin": true,
+      "pestphp/pest-plugin-laravel": true
+    },
+    "policy": {
+      "advisories": {
+        "block": false
+      }
+    }
+  },
+  "minimum-stability": "dev",
+  "prefer-stable": true
+}
