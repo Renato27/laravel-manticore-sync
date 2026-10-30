@@ -56,6 +56,18 @@ it('dispatches only the changed document field on update', function () {
     Bus::assertDispatchedSync(SyncDocuments::class, fn (SyncDocuments $job) => $job->changedFields === [$post->id => ['title']]);
 });
 
+it('diffs an update made on the very instance that was just created', function () {
+    Bus::fake();
+    $post = Post::create(['title' => 'Hello', 'body' => 'World', 'price' => 1]);
+    Bus::fake();
+    $post->timestamps = false;
+
+    $post->update(['price' => 2]);
+
+    Bus::assertDispatchedSyncTimes(SyncDocuments::class, 1);
+    Bus::assertDispatchedSync(SyncDocuments::class, fn (SyncDocuments $job) => $job->changedFields === [$post->id => ['price']]);
+});
+
 it('keeps the old raw values available inside the saved event', function () {
     $post = makePost();
     $seen = [];
