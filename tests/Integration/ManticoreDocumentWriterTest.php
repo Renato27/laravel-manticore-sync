@@ -21,12 +21,12 @@ beforeEach(function () {
 
     DB::connection('manticore')->statement('DROP TABLE IF EXISTS t5_docs');
     DB::connection('manticore')->statement(
-        "CREATE TABLE t5_docs (title text, body text, price int, score float, tags multi, meta json, emb float_vector knn_type='hnsw' hnsw_similarity='l2' knn_dims='3')"
+        "CREATE TABLE t5_docs (title text, body text, note text stored, price int, score float, tags multi, meta json, emb float_vector knn_type='hnsw' hnsw_similarity='l2' knn_dims='3')"
     );
 
     $this->queries = [];
     DB::connection('manticore')->listen(function ($query) {
-        $kind = strtolower(strtok(ltrim($query->sql), ' '));
+        $kind = t5StatementKind($query->sql);
 
         if (! in_array($kind, ['desc', 'show'], true)) {
             $this->queries[] = $kind;
@@ -41,11 +41,26 @@ afterEach(function () {
     }
 });
 
+/**
+ * The statement kind, telling a partial REPLACE (`replace set`) from a full one (`replace values`).
+ */
+function t5StatementKind(string $sql): string
+{
+    $sql = strtolower(ltrim($sql));
+
+    if (str_starts_with($sql, 'replace')) {
+        return preg_match('/^replace into \S+ set .* where `?id`? = \?$/s', $sql) ? 'replace set' : 'replace values';
+    }
+
+    return strtok($sql, ' ');
+}
+
 function t5Make(int $id, array $attributes = []): VectorDoc
 {
     return new VectorDoc(['id' => $id] + $attributes + [
         'title' => 'First title',
         'body'  => 'First body',
+        'note'  => 'First note',
         'price' => 10,
         'score' => 1.5,
         'tags'  => [3, 4],
@@ -86,7 +101,7 @@ it('creates a full document with the app vector', function () {
         'meta'  => '{"color":"red"}',
         'emb'   => [11.0, 0.5, 1.0],
     ])->and((float) t5Row(1)['score'])->toBe(1.5)
-        ->and($queries)->toBe(['replace'])
+        ->and($queries)->toBe(['replace values'])
         ->and(VectorDoc::$embedCalls)->toBe(1);
 });
 
@@ -106,8 +121,18 @@ it('partially replaces text outside the sources without running the closure', fu
 
     app(DocumentWriter::class)->sync(new Collection([t5Make(1, ['body' => 'Second body'])]), [1 => ['body']]);
 
-    expect($this->queries)->toBe(['select', 'replace'])
+    expect($this->queries)->toBe(['select', 'replace set'])
         ->and(t5Row(1))->toMatchArray(['body' => 'Second body', 'title' => 'First title', 'price' => 10, 'emb' => [11.0, 0.5, 1.0]])
+        ->and(VectorDoc::$embedCalls)->toBe(0);
+});
+
+it('partially replaces a stored-only text field, which UPDATE would reject', function () {
+    t5Seed($this, t5Make(1));
+
+    app(DocumentWriter::class)->sync(new Collection([t5Make(1, ['note' => 'Second note', 'price' => 30])]), [1 => ['note', 'price']]);
+
+    expect($this->queries)->toBe(['select', 'replace set'])
+        ->and(t5Row(1))->toMatchArray(['note' => 'Second note', 'price' => 30, 'body' => 'First body', 'emb' => [11.0, 0.5, 1.0]])
         ->and(VectorDoc::$embedCalls)->toBe(0);
 });
 
@@ -116,7 +141,7 @@ it('runs the closure once and changes the vector when a source changed', functio
 
     app(DocumentWriter::class)->sync(new Collection([t5Make(1, ['title' => 'New'])]), [1 => ['title']]);
 
-    expect($this->queries)->toBe(['select', 'replace'])
+    expect($this->queries)->toBe(['select', 'replace set'])
         ->and(t5Row(1))->toMatchArray(['title' => 'New', 'body' => 'First body', 'emb' => [3.0, 0.5, 1.0]])
         ->and(VectorDoc::$embedCalls)->toBe(1);
 });
@@ -127,15 +152,15 @@ it('sends a full REPLACE with the stored vector when partial REPLACE is off', fu
 
     app(DocumentWriter::class)->sync(new Collection([t5Make(1, ['body' => 'Second body'])]), [1 => ['body']]);
 
-    expect($this->queries)->toBe(['select', 'replace'])
-        ->and(t5Row(1))->toMatchArray(['body' => 'Second body', 'price' => 10, 'tags' => '3,4', 'emb' => [11.0, 0.5, 1.0]])
+    expect($this->queries)->toBe(['select', 'replace values'])
+        ->and(t5Row(1))->toMatchArray(['body' => 'Second body', 'note' => 'First note', 'price' => 10, 'tags' => '3,4', 'emb' => [11.0, 0.5, 1.0]])
         ->and(VectorDoc::$embedCalls)->toBe(0);
 });
 
 it('writes a whole document for a missing id even with a change list', function () {
     app(DocumentWriter::class)->sync(new Collection([t5Make(5, ['body' => 'Only body'])]), [5 => ['body']]);
 
-    expect($this->queries)->toBe(['select', 'replace'])
+    expect($this->queries)->toBe(['select', 'replace values'])
         ->and(t5Row(5))->toMatchArray(['title' => 'First title', 'body' => 'Only body', 'price' => 10, 'emb' => [11.0, 0.5, 1.0]]);
 });
 

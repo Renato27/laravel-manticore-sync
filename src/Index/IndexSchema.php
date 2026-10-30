@@ -89,7 +89,18 @@ class IndexSchema
      */
     public function isStored(string $field): bool
     {
-        return $this->isFullText($field) && $this->hasProperty($field, 'stored');
+        return $this->isText($field) && $this->hasProperty($field, 'stored');
+    }
+
+    /**
+     * Any text column, full-text indexed or stored only; UPDATE can change neither.
+     *
+     * @param  string  $field
+     * @return bool
+     */
+    public function isText(string $field): bool
+    {
+        return $this->hasField($field) && $this->columns[$field]['type'] === 'text';
     }
 
     /**
@@ -129,7 +140,7 @@ class IndexSchema
     public function isRowWiseAttribute(string $field): bool
     {
         return $this->hasField($field)
-            && ! $this->isFullText($field)
+            && ! $this->isText($field)
             && ! $this->isColumnar($field)
             && ! $this->isVector($field);
     }
