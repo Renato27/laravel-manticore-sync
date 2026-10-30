@@ -3,6 +3,7 @@
 namespace ManticoreSync;
 
 use Illuminate\Support\ServiceProvider;
+use ManticoreSync\Index\IndexInspector;
 
 class ManticoreSyncServiceProvider extends ServiceProvider
 {
@@ -14,6 +15,8 @@ class ManticoreSyncServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__ . '/../config/manticore-sync.php', 'manticore-sync');
+
+        $this->app->singleton(IndexInspector::class);
     }
 
     /**
