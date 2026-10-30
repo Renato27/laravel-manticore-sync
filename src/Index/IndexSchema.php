@@ -108,7 +108,7 @@ class IndexSchema
         }
 
         return $this->hasProperty($field, 'columnar')
-            || preg_match("/engine\s*=\s*'columnar'/i", $this->definitions[$field] ?? '') === 1;
+            || preg_match("/\bengine\s*=\s*'columnar'/i", $this->definitions[$field] ?? '') === 1;
     }
 
     /**
@@ -154,7 +154,7 @@ class IndexSchema
 
         $definition = $this->definitions[$vector] ?? '';
 
-        if (preg_match("/model_name\s*=\s*'/i", $definition) !== 1
+        if (preg_match("/\bmodel_name\s*=\s*'/i", $definition) !== 1
             || preg_match("/\bfrom\s*=\s*'([^']*)'/i", $definition, $m) !== 1) {
             return null;
         }
