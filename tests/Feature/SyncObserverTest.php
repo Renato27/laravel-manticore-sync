@@ -138,6 +138,7 @@ it('dispatches a full sync on restore', function () {
 
     $post->restore();
 
+    Bus::assertDispatchedSyncTimes(SyncDocuments::class, 1);
     Bus::assertDispatchedSync(SyncDocuments::class, fn (SyncDocuments $job) => $job->changedFields === [] && $job->models->first()->is($post));
     Bus::assertNotDispatchedSync(RemoveDocuments::class);
 });
