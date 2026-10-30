@@ -3,7 +3,9 @@
 namespace ManticoreSync;
 
 use Illuminate\Support\ServiceProvider;
+use ManticoreSync\Console\ImportCommand;
 use ManticoreSync\Contracts\DocumentWriter;
+use ManticoreSync\Eloquent\BuilderMacros;
 use ManticoreSync\Index\IndexInspector;
 use ManticoreSync\Writer\ManticoreDocumentWriter;
 
@@ -23,7 +25,7 @@ class ManticoreSyncServiceProvider extends ServiceProvider
     }
 
     /**
-     * Publish the config.
+     * Publish the config, register the import command and the builder macros.
      *
      * @return void
      */
@@ -32,5 +34,11 @@ class ManticoreSyncServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__ . '/../config/manticore-sync.php' => config_path('manticore-sync.php'),
         ], 'config');
+
+        BuilderMacros::register();
+
+        if ($this->app->runningInConsole()) {
+            $this->commands([ImportCommand::class]);
+        }
     }
 }
