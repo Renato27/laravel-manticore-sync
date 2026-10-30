@@ -166,3 +166,33 @@ it('does not mistake a longer option name for model_name or from', function () {
 
     expect($s->autoEmbeddingSources('emb'))->toBeNull();
 });
+
+it('reports the DESC type of a field', function () {
+    $schema = t4VectorSchema();
+
+    expect($schema->type('title'))->toBe('text')
+        ->and($schema->type('price'))->toBe('uint')
+        ->and($schema->type('emb'))->toBe('float_vector')
+        ->and($schema->type('missing'))->toBeNull();
+});
+
+it('never treats a stored-only text column as a row-wise attribute', function () {
+    $schema = new IndexSchema(
+        [
+            t4Row('id', 'bigint'),
+            t4Row('title', 'text', 'indexed stored'),
+            t4Row('note', 'text', 'stored'),
+            t4Row('price', 'uint'),
+        ],
+        "CREATE TABLE t5_probe (\nid bigint,\ntitle text,\nnote text stored,\nprice integer\n)"
+    );
+
+    expect($schema->isRowWiseAttribute('note'))->toBeFalse()
+        ->and($schema->isFullText('note'))->toBeFalse()
+        ->and($schema->isStored('note'))->toBeTrue()
+        ->and($schema->isText('note'))->toBeTrue()
+        ->and($schema->isText('title'))->toBeTrue()
+        ->and($schema->isText('price'))->toBeFalse()
+        ->and($schema->allFullTextStored())->toBeTrue()
+        ->and($schema->isRowWiseAttribute('price'))->toBeTrue();
+});
