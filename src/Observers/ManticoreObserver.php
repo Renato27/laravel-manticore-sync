@@ -3,7 +3,6 @@
 namespace ManticoreSync\Observers;
 
 use Closure;
-use WeakMap;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use ManticoreSync\Jobs\RemoveDocuments;
@@ -16,13 +15,6 @@ use ManticoreSync\Jobs\SyncDocuments;
  */
 class ManticoreObserver
 {
-    /**
-     * Models between restoring and restored, whose internal save() must not dispatch a partial sync.
-     *
-     * @var \WeakMap<\Illuminate\Database\Eloquent\Model, true>|null
-     */
-    protected static ?WeakMap $restoring = null;
-
     /**
      * @param  \Illuminate\Database\Eloquent\Model  $model
      * @return void
@@ -42,12 +34,18 @@ class ManticoreObserver
      */
     public function updated(Model $model): void
     {
-        if (isset(static::restoringModels()[$model]) || ! $this->active($model)) {
+        if (! $this->active($model)) {
             return;
         }
 
         if (! $model->shouldSyncToManticore()) {
             $this->remove($model);
+
+            return;
+        }
+
+        if ($this->isRestoring($model)) {
+            $this->sync($model);
 
             return;
         }
@@ -87,41 +85,29 @@ class ManticoreObserver
 
     /**
      * @param  \Illuminate\Database\Eloquent\Model  $model
-     * @return void
-     */
-    public function restoring(Model $model): void
-    {
-        static::restoringModels()[$model] = true;
-    }
-
-    /**
-     * @param  \Illuminate\Database\Eloquent\Model  $model
-     * @return void
-     */
-    public function restored(Model $model): void
-    {
-        unset(static::restoringModels()[$model]);
-
-        if ($this->active($model)) {
-            $model->shouldSyncToManticore() ? $this->sync($model) : $this->remove($model);
-        }
-    }
-
-    /**
-     * @return \WeakMap<\Illuminate\Database\Eloquent\Model, true>
-     */
-    protected static function restoringModels(): WeakMap
-    {
-        return static::$restoring ??= new WeakMap;
-    }
-
-    /**
-     * @param  \Illuminate\Database\Eloquent\Model  $model
      * @return bool
      */
     protected function active(Model $model): bool
     {
         return config('manticore-sync.enabled') && $model::isSyncingToManticore();
+    }
+
+    /**
+     * A soft-deleted model whose deleted-at column went back to null in this save. Covers restore()
+     * and a direct save alike, since only the former fires `restored`, after its own `updated`.
+     *
+     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @return bool
+     */
+    protected function isRestoring(Model $model): bool
+    {
+        if (! method_exists($model, 'getDeletedAtColumn')) {
+            return false;
+        }
+
+        $column = $model->getDeletedAtColumn();
+
+        return $model->getRawOriginal($column) !== null && $model->getAttributes()[$column] === null;
     }
 
     /**

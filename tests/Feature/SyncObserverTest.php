@@ -143,6 +143,55 @@ it('dispatches a full sync on restore', function () {
     Bus::assertNotDispatchedSync(RemoveDocuments::class);
 });
 
+it('diffs a later update after a restore halted by a restoring listener', function () {
+    $post = makePost();
+    $post->delete();
+    Post::restoring(fn () => false);
+    $post->restore();
+    Bus::fake();
+    $post->timestamps = false;
+
+    $post->update(['price' => 77]);
+
+    Bus::assertDispatchedSyncTimes(SyncDocuments::class, 1);
+    Bus::assertDispatchedSync(SyncDocuments::class, fn (SyncDocuments $job) => $job->changedFields === [$post->id => ['price']]);
+})->afterEach(function () {
+    Post::flushEventListeners();
+    Post::clearBootedModels();
+});
+
+it('syncs exactly once after a restore halted by a saving listener when a later update persists it', function () {
+    $post = makePost();
+    $post->delete();
+    $halt = true;
+    Post::saving(function () use (&$halt) {
+        return $halt ? false : null;
+    });
+    $post->restore();
+    $halt = false;
+    Bus::fake();
+
+    $post->update(['price' => 77]);
+
+    Bus::assertDispatchedSyncTimes(SyncDocuments::class, 1);
+    Bus::assertNotDispatchedSync(RemoveDocuments::class);
+})->afterEach(function () {
+    Post::flushEventListeners();
+    Post::clearBootedModels();
+});
+
+it('dispatches one full sync when a trashed model is un-trashed by a direct save', function () {
+    $post = makePost();
+    $post->delete();
+    Bus::fake();
+
+    $post->deleted_at = null;
+    $post->save();
+
+    Bus::assertDispatchedSyncTimes(SyncDocuments::class, 1);
+    Bus::assertDispatchedSync(SyncDocuments::class, fn (SyncDocuments $job) => $job->changedFields === []);
+});
+
 it('does nothing when sync is disabled in config', function () {
     config(['manticore-sync.enabled' => false]);
     Bus::fake();
