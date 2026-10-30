@@ -24,7 +24,7 @@ trait SyncsToManticore
      */
     public static function bootSyncsToManticore(): void
     {
-        foreach (['created', 'updated', 'deleted', 'restored', 'forceDeleted'] as $event) {
+        foreach (['created', 'updated', 'deleted', 'restoring', 'restored', 'forceDeleted'] as $event) {
             static::registerModelEvent($event, fn ($model) => app(ManticoreObserver::class)->{$event}($model));
         }
     }

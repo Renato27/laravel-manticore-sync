@@ -3,6 +3,7 @@
 namespace ManticoreSync\Observers;
 
 use Closure;
+use WeakMap;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use ManticoreSync\Jobs\RemoveDocuments;
@@ -15,6 +16,13 @@ use ManticoreSync\Jobs\SyncDocuments;
  */
 class ManticoreObserver
 {
+    /**
+     * Models between restoring and restored, whose internal save() must not dispatch a partial sync.
+     *
+     * @var \WeakMap<\Illuminate\Database\Eloquent\Model, true>|null
+     */
+    protected static ?WeakMap $restoring = null;
+
     /**
      * @param  \Illuminate\Database\Eloquent\Model  $model
      * @return void
@@ -34,7 +42,7 @@ class ManticoreObserver
      */
     public function updated(Model $model): void
     {
-        if (! $this->active($model)) {
+        if (isset(static::restoringModels()[$model]) || ! $this->active($model)) {
             return;
         }
 
@@ -81,11 +89,30 @@ class ManticoreObserver
      * @param  \Illuminate\Database\Eloquent\Model  $model
      * @return void
      */
+    public function restoring(Model $model): void
+    {
+        static::restoringModels()[$model] = true;
+    }
+
+    /**
+     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @return void
+     */
     public function restored(Model $model): void
     {
+        unset(static::restoringModels()[$model]);
+
         if ($this->active($model)) {
             $model->shouldSyncToManticore() ? $this->sync($model) : $this->remove($model);
         }
+    }
+
+    /**
+     * @return \WeakMap<\Illuminate\Database\Eloquent\Model, true>
+     */
+    protected static function restoringModels(): WeakMap
+    {
+        return static::$restoring ??= new WeakMap;
     }
 
     /**
