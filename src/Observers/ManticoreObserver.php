@@ -19,7 +19,20 @@ class ManticoreObserver
      * @param  \Illuminate\Database\Eloquent\Model  $model
      * @return void
      */
-    public function saved(Model $model): void
+    public function created(Model $model): void
+    {
+        if ($this->active($model)) {
+            $model->shouldSyncToManticore() ? $this->sync($model) : $this->remove($model);
+        }
+    }
+
+    /**
+     * Fires only when something was dirty; getRawOriginal() still holds the old values until finishSave().
+     *
+     * @param  \Illuminate\Database\Eloquent\Model  $model
+     * @return void
+     */
+    public function updated(Model $model): void
     {
         if (! $this->active($model)) {
             return;
@@ -28,16 +41,6 @@ class ManticoreObserver
         if (! $model->shouldSyncToManticore()) {
             $this->remove($model);
 
-            return;
-        }
-
-        if ($model->wasRecentlyCreated) {
-            $this->sync($model);
-
-            return;
-        }
-
-        if ($model->getChanges() === []) {
             return;
         }
 
