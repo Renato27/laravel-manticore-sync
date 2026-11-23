@@ -54,10 +54,15 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    name: Integration · live Manticore
+    strategy:
+      fail-fast: false
+      matrix:
+        # 28.6.6: oldest with UUID ids; 29.9.0: where the README's measurements were taken.
+        manticore: ['28.6.6', '29.9.0', 'latest']
+    name: Integration · Manticore ${{ matrix.manticore }}
     services:
       manticore:
-        image: manticoresearch/manticore
+        image: manticoresearch/manticore:${{ matrix.manticore }}
         ports:
           - 9306:9306
           - 9308:9308
