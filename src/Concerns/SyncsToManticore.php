@@ -3,6 +3,8 @@
 namespace ManticoreSync\Concerns;
 
 use Illuminate\Support\Collection;
+use InvalidArgumentException;
+use ManticoreEloquent\Database\Query\DocumentId;
 use ManticoreSync\Exceptions\InvalidManticoreKey;
 use ManticoreSync\Jobs\RemoveDocuments;
 use ManticoreSync\Jobs\SyncDocuments;
@@ -50,25 +52,28 @@ trait SyncsToManticore
     }
 
     /**
-     * The Manticore document id.
+     * The Manticore document id: a positive integer, or a UUID in the lowercase Manticore
+     * reads it back in.
      *
-     * @return int
+     * @return int|string
      *
      * @throws \ManticoreSync\Exceptions\InvalidManticoreKey
      */
-    public function manticoreKey(): int
+    public function manticoreKey(): int|string
     {
         $key = $this->getKey();
 
-        if (is_string($key) && ctype_digit($key)) {
-            $key = (int) $key;
+        try {
+            $id = is_int($key) || is_string($key) ? DocumentId::normalize($key) : null;
+        } catch (InvalidArgumentException) {
+            $id = null;
         }
 
-        if (! is_int($key) || $key < 1) {
-            throw InvalidManticoreKey::forModel(static::class, $this->getKey());
+        if ($id === null) {
+            throw InvalidManticoreKey::forModel(static::class, $key);
         }
 
-        return $key;
+        return is_string($id) ? strtolower($id) : $id;
     }
 
     /**

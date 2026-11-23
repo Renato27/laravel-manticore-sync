@@ -305,9 +305,16 @@ it('dispatches manual sync and remove', function () {
     Bus::assertDispatchedSync(RemoveDocuments::class, fn (RemoveDocuments $job) => $job->ids === [$post->id]);
 });
 
-it('rejects keys that are not positive integers', function () {
+it('takes a UUID key as the document id, in the lowercase Manticore reads it back in', function () {
     $post = new UuidPost;
-    $post->id = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+    $post->id = '9B1DEB4D-3B7D-4BAD-9BDD-2B0D7B3DCB6D';
+
+    expect($post->manticoreKey())->toBe('9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d');
+});
+
+it('rejects keys that are neither positive integers nor UUIDs Manticore accepts', function () {
+    $post = new UuidPost;
+    $post->id = '00000000-0000-0000-0000-000000000000';
 
     expect(fn () => $post->manticoreKey())->toThrow(InvalidManticoreKey::class, 'manticoreKey()');
 

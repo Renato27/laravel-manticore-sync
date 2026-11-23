@@ -73,7 +73,7 @@ Soft deletes are followed: `delete()` removes the document, `restore()` writes i
 |---|---|---|
 | `searchableAs()` | `getTable()` | Index name (same convention as `HasManticore`). |
 | `toManticoreDocument()` | `attributesToArray()` without the primary key | The document sent to the index. |
-| `manticoreKey()` | `getKey()` | The Manticore document id. Must be a positive integer, otherwise an `InvalidManticoreKey` exception explains that you have to override it (a UUID key, for example). |
+| `manticoreKey()` | `getKey()` | The Manticore document id: a positive integer, or a UUID for an index declared with `id uuid` (see [UUID keys](#uuid-keys)). Anything else throws `InvalidManticoreKey`, which tells you to override it. |
 | `shouldSyncToManticore()` | `true` | When it returns `false` on save, the document is removed. |
 | `manticoreVectors()` | `[]` | Vectors computed by the app (see [Embeddings](#embeddings)). |
 
@@ -133,7 +133,7 @@ attribute, columnar attribute, or vector. For each document it picks, cheapest f
 | A full-text or columnar field changed, no embedding source changed | partial REPLACE with just those fields |
 | An embedding source changed, embedding done by Manticore (`MODEL_NAME`) | `REPLACE` without the vector column, so Manticore regenerates it |
 | An embedding source changed, embedding done by your app | vector computed once, partial REPLACE with the new vector |
-| Partial REPLACE unavailable (no Buddy, or a non-stored field) | `REPLACE` resending the vector read back from the index |
+| Partial REPLACE unavailable (no Buddy, a non-stored field, or a UUID id) | `REPLACE` resending the vector read back from the index |
 
 Before writing a change, one `SELECT id FROM index WHERE id IN (...)` checks which documents
 exist: a partial REPLACE on a missing id would create a half-empty document, and an `UPDATE`
@@ -171,6 +171,22 @@ Other behaviour of Manticore that shaped the design:
 - A partial REPLACE on an id that does not exist **creates a document holding only the fields
   passed**, and reports nothing. `UPDATE` on a missing id does nothing, also silently.
 - `DESC` does not show `MODEL_NAME` / `FROM`; `SHOW CREATE TABLE` does.
+
+## UUID keys
+
+A model with UUID keys (Laravel's `HasUuids`) can keep the same id in Manticore, on
+Manticore 28.6.6 or later and an index created with a UUID id, as the
+[driver documents](https://github.com/Renato27/laravel-manticore-eloquent/blob/master/docs/uuid-document-ids.md):
+
+```sql
+CREATE TABLE posts (id uuid, title text, body text, price int);
+```
+
+`manticoreKey()` returns the UUID in lowercase, the form Manticore reads it back in. The nil
+UUID and UUIDs outside versions 1 to 8 are rejected, as Manticore rejects them. `UPDATE`,
+full `REPLACE` and `DELETE` work as with integer ids, but Buddy's partial REPLACE only takes
+numeric ids (`REPLACE ... SET ... WHERE id = '<uuid>'` is a syntax error on 28.6.6 and 29.9.0),
+so a text change on a UUID document is a full `REPLACE` resending the stored vector.
 
 ## Embeddings
 
