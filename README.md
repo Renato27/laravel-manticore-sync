@@ -300,7 +300,8 @@ composer test:integration
 composer test:coverage-min  # fails below 95%
 ```
 
-Integration tests create `t5_*` / `t7_*` tables, drop them afterwards, and skip themselves
+CI runs the integration tests against Manticore 28.6.6 (the oldest with UUID ids), 29.9.0 (where the
+measurements above were taken) and the latest release. Integration tests create `t5_*` / `t7_*` tables, drop them afterwards, and skip themselves
 when Manticore is not reachable or, for the auto-embedding ones, has no `Embeddings`
 component. The package depends on the driver through a path repository
 (`../laravel-manticore-eloquent`), so check both out side by side.
