@@ -7,10 +7,8 @@ on:
 
 # composer.json resolves the driver through a path repository (../laravel-manticore-eloquent),
 # so the package and the driver are checked out side by side and everything runs from the package.
-# TODO: ref: develop only has replaceWhereId() once feat/partial-replace is merged into it; until
-# then CI cannot go green. Pin the driver ref to a release tag once one exists.
 env:
-  DRIVER_REF: develop
+  DRIVER_REF: v4.1.0
 
 jobs:
   unit:

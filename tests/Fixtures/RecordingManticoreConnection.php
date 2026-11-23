@@ -58,6 +58,11 @@ class RecordingManticoreConnection extends ManticoreConnection
      */
     protected function run($query, $bindings, Closure $callback)
     {
+        // The driver's own DESC (column types for casting); no columns leaves values as given.
+        if (str_starts_with($query, 'DESC ')) {
+            return [];
+        }
+
         $this->statements[] = ['sql' => $query, 'bindings' => $bindings];
 
         if ($this->failPattern !== null && preg_match($this->failPattern, $query)) {
