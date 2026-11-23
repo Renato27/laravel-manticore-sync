@@ -4,6 +4,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use ManticoreEloquent\Eloquent\Casts\VectorCast;
 use ManticoreSync\Contracts\DocumentWriter;
+use Tests\Fixtures\UuidVectorDoc;
 use Tests\Fixtures\VectorDoc;
 
 beforeEach(function () {
@@ -185,4 +186,33 @@ it('removes documents', function () {
     expect(t5Row(1))->toBeNull()
         ->and(t5Row(3))->toBeNull()
         ->and(t5Row(2))->not->toBeNull();
+});
+
+it('syncs a document of a UUID index, resending the vector instead of a partial REPLACE', function () {
+    DB::connection('manticore')->statement('DROP TABLE t5_docs');
+    DB::connection('manticore')->statement(
+        "CREATE TABLE t5_docs (id uuid, title text, body text, note text stored, price int, score float, tags multi, meta json, emb float_vector knn_type='hnsw' hnsw_similarity='l2' knn_dims='3')"
+    );
+    $uuid = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+    $make = fn (array $attributes = []) => new UuidVectorDoc(['id' => strtoupper($uuid)] + t5Make(1, $attributes)->getAttributes());
+    $row = function () use ($uuid) {
+        $row = (array) DB::connection('manticore')->table('t5_docs')->where('id', $uuid)->first();
+
+        return $row === [] ? null : ['emb' => (new VectorCast)->get(null, 'emb', $row['emb'], [])] + $row;
+    };
+
+    t5Seed($this, $make());
+
+    app(DocumentWriter::class)->sync(new Collection([$make(['price' => 25])]), [$uuid => ['price']]);
+    expect($this->queries)->toBe(['select', 'update'])
+        ->and($row())->toMatchArray(['id' => $uuid, 'price' => 25, 'title' => 'First title', 'emb' => [11.0, 0.5, 1.0]]);
+
+    $this->queries = [];
+    app(DocumentWriter::class)->sync(new Collection([$make(['price' => 25, 'body' => 'Second body'])]), [$uuid => ['body']]);
+    expect($this->queries)->toBe(['select', 'replace values'])
+        ->and($row())->toMatchArray(['body' => 'Second body', 'note' => 'First note', 'price' => 25, 'emb' => [11.0, 0.5, 1.0]])
+        ->and(VectorDoc::$embedCalls)->toBe(0);
+
+    app(DocumentWriter::class)->remove('t5_docs', [$uuid]);
+    expect($row())->toBeNull();
 });

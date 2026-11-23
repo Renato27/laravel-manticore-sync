@@ -17,7 +17,7 @@ interface DocumentWriter
 
     /**
      * @param  string  $index
-     * @param  list<int>  $ids
+     * @param  list<int|string>  $ids
      * @return void
      */
     public function remove(string $index, array $ids): void;
