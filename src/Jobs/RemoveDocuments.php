@@ -18,7 +18,7 @@ class RemoveDocuments implements ShouldQueue
 
     /**
      * @param  string  $index
-     * @param  list<int>  $ids
+     * @param  list<int|string>  $ids
      */
     public function __construct(public string $index, public array $ids)
     {

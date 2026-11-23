@@ -10,6 +10,7 @@ use ManticoreSync\Writer\ValueNormalizer;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Tests\Fixtures\RecordingManticoreConnection;
+use Tests\Fixtures\UuidVectorDoc;
 use Tests\Fixtures\VectorDoc;
 use Tests\TestCase;
 
@@ -334,6 +335,22 @@ it('treats every full-text field as a source when the auto-embedding FROM is emp
     t5Writer($this)->sync(new Collection([t5Doc(1, ['body' => 'New body'])]), [1 => ['body']]);
 
     expect($this->connection->statementsStartingWith('replace')[0]['sql'])->toBe('replace into `t5_docs` (`body`, `id`, `price`, `score`, `tags`, `title`, `updated_at`) values (?, ?, ?, 0.5, (1, 2), ?, ?)');
+});
+
+it('writes a changed UUID document with a full REPLACE resending its vector, as partial REPLACE takes numeric ids only', function () {
+    $uuid = '9b1deb4d-3b7d-4bad-9bdd-2b0d7b3dcb6d';
+    $this->connection->documents[$uuid] = ['emb' => '0.100000,0.200000,0.300000'];
+    $doc = new UuidVectorDoc(['id' => $uuid] + t5Doc(1, ['body' => 'New body'])->getAttributes());
+
+    t5Writer($this)->sync(new Collection([$doc]), [$uuid => ['body']]);
+
+    $replaces = $this->connection->statementsStartingWith('replace');
+
+    expect($this->connection->statementsStartingWith('select')[0]['bindings'])->toBe([$uuid])
+        ->and($replaces)->toHaveCount(1)
+        ->and($replaces[0]['sql'])->toContain('values (?, (0.1, 0.2, 0.3), ?,')
+        ->and($replaces[0]['bindings'])->toBe(['New body', $uuid, 10, 'Title 1', 1793361600])
+        ->and(VectorDoc::$embedCalls)->toBe(0);
 });
 
 it('writes a full document for a missing id even with a change list', function () {
