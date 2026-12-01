@@ -1,5 +1,13 @@
 # Laravel Manticore Sync
 
+[![Latest version][badge-version]][packagist]
+[![Total downloads][badge-downloads]][packagist-stats]
+[![Tests passing][badge-tests]][workflow]
+[![CI][badge-ci]][workflow]
+[![PHP version][badge-php]][packagist]
+[![Laravel version][badge-laravel]][packagist]
+[![License][badge-license]](LICENSE)
+
 Keep **Manticore Search** indexes in sync with your Eloquent models. Add one trait to a model
 and every create, update, delete and restore reaches the index through a queued (or
 synchronous) job, using the **cheapest statement that leaves the document correct**, so
@@ -308,3 +316,14 @@ component.
 ## License
 
 MIT
+
+[packagist]: https://packagist.org/packages/renatomaldonado/laravel-manticore-sync
+[packagist-stats]: https://packagist.org/packages/renatomaldonado/laravel-manticore-sync/stats
+[workflow]: https://github.com/Renato27/laravel-manticore-sync/actions/workflows/tests.yml
+[badge-version]: https://img.shields.io/packagist/v/renatomaldonado/laravel-manticore-sync
+[badge-downloads]: https://img.shields.io/packagist/dt/renatomaldonado/laravel-manticore-sync
+[badge-tests]: https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FRenato27%2Flaravel-manticore-sync%2Fbadges%2Ftests.json
+[badge-ci]: https://img.shields.io/github/actions/workflow/status/Renato27/laravel-manticore-sync/tests.yml?branch=master&label=CI
+[badge-php]: https://img.shields.io/packagist/dependency-v/renatomaldonado/laravel-manticore-sync/php
+[badge-laravel]: https://img.shields.io/packagist/dependency-v/renatomaldonado/laravel-manticore-sync/illuminate/database?label=laravel
+[badge-license]: https://img.shields.io/packagist/l/renatomaldonado/laravel-manticore-sync
