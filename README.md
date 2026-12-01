@@ -23,7 +23,7 @@ and the schema of the index, and picks the operation per document.
 |---|---|
 | PHP | `^8.1` (with `pdo_mysql`) |
 | Laravel | `^10.0 \| ^11.0 \| ^12.0 \| ^13.0` |
-| `renatomaldonado/laravel-manticore-eloquent` | with `replaceWhereId()` (partial REPLACE) |
+| `renatomaldonado/laravel-manticore-eloquent` | `^4.1` |
 | Manticore Search | MySQL protocol enabled; **Buddy** for partial REPLACE (see below) |
 
 ## Installation
@@ -303,8 +303,7 @@ composer test:coverage-min  # fails below 95%
 CI runs the integration tests against Manticore 28.6.6 (the oldest with UUID ids), 29.9.0 (where the
 measurements above were taken) and the latest release. Integration tests create `t5_*` / `t7_*` tables, drop them afterwards, and skip themselves
 when Manticore is not reachable or, for the auto-embedding ones, has no `Embeddings`
-component. The package depends on the driver through a path repository
-(`../laravel-manticore-eloquent`), so check both out side by side.
+component.
 
 ## License
 
