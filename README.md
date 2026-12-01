@@ -2,7 +2,7 @@
 
 Keep **Manticore Search** indexes in sync with your Eloquent models. Add one trait to a model
 and every create, update, delete and restore reaches the index through a queued (or
-synchronous) job — using the **cheapest statement that leaves the document correct**, so
+synchronous) job, using the **cheapest statement that leaves the document correct**, so
 editing a price or a tag never triggers a full `REPLACE` that regenerates an embedding.
 
 It builds on [`renatomaldonado/laravel-manticore-eloquent`](https://github.com/Renato27/laravel-manticore-eloquent),
