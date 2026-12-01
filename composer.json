@@ -1,6 +1,6 @@
 {
   "name": "renatomaldonado/laravel-manticore-sync",
-  "description": "Keep Manticore Search indexes in sync with your Eloquent models — observer + queue based, cost-aware about full-text REPLACE and embeddings.",
+  "description": "Keep Manticore Search indexes in sync with your Eloquent models - observer + queue based, cost-aware about full-text REPLACE and embeddings.",
   "type": "library",
   "keywords": [
     "laravel",
@@ -20,17 +20,8 @@
     "illuminate/console": "^10.0|^11.0|^12.0|^13.0",
     "illuminate/bus": "^10.0|^11.0|^12.0|^13.0",
     "illuminate/contracts": "^10.0|^11.0|^12.0|^13.0",
-    "renatomaldonado/laravel-manticore-eloquent": "*@dev"
+    "renatomaldonado/laravel-manticore-eloquent": "^4.1"
   },
-  "repositories": [
-    {
-      "type": "path",
-      "url": "../laravel-manticore-eloquent",
-      "options": {
-        "symlink": true
-      }
-    }
-  ],
   "require-dev": {
     "orchestra/testbench": "^8.0|^9.0|^10.0|^11.0",
     "pestphp/pest": "^2.0|^3.0|^4.0",
@@ -77,7 +68,5 @@
         "block": false
       }
     }
-  },
-  "minimum-stability": "dev",
-  "prefer-stable": true
+  }
 }
