@@ -84,7 +84,7 @@ class ManticoreDocumentWriter implements DocumentWriter
 
     /**
      * @param  string  $index
-     * @param  list<int>  $ids
+     * @param  list<int|string>  $ids
      * @return void
      */
     public function remove(string $index, array $ids): void
@@ -167,6 +167,9 @@ class ManticoreDocumentWriter implements DocumentWriter
         $step = match (true) {
             $stale === [] && $this->onlyRowWise($schema, $fields)          => self::UPDATE,
             $regeneratedByManticore !== []                                 => self::FULL,
+            // Buddy's partial REPLACE takes numeric ids only; the driver's UUID fallback would
+            // re-read the document and regenerate auto-embeddings, so a UUID goes to step 5.
+            ! is_int($model->manticoreKey())                               => self::FULL,
             $this->partialReplaceEnabled() && $schema->allFullTextStored() => self::PARTIAL,
             default                                                        => self::FULL,
         };
@@ -194,8 +197,8 @@ class ManticoreDocumentWriter implements DocumentWriter
      *
      * @param  string  $index
      * @param  \ManticoreSync\Index\IndexSchema  $schema
-     * @param  array<int, Plan>  $plans
-     * @return array<int, Plan>
+     * @param  array<int|string, Plan>  $plans
+     * @return array<int|string, Plan>
      */
     protected function checkExistence(string $index, IndexSchema $schema, array $plans): array
     {
@@ -225,7 +228,7 @@ class ManticoreDocumentWriter implements DocumentWriter
         foreach ($rows as $row) {
             $row = (array) $row;
 
-            $found[(int) $row['id']] = array_map(
+            $found[$row['id']] = array_map(
                 fn ($value) => (new VectorCast)->get(null, '', $value, []),
                 array_intersect_key($row, array_flip($vectors))
             );
@@ -261,7 +264,7 @@ class ManticoreDocumentWriter implements DocumentWriter
     /**
      * @param  string  $index
      * @param  \ManticoreSync\Index\IndexSchema  $schema
-     * @param  array<int, Plan>  $plans
+     * @param  array<int|string, Plan>  $plans
      * @return void
      */
     protected function write(string $index, IndexSchema $schema, array $plans): void
@@ -342,7 +345,7 @@ class ManticoreDocumentWriter implements DocumentWriter
      *
      * @param  string  $index
      * @param  \ManticoreSync\Index\IndexSchema  $schema
-     * @param  array<int, Plan>  $plans
+     * @param  array<int|string, Plan>  $plans
      * @return void
      */
     protected function replace(string $index, IndexSchema $schema, array $plans): void
