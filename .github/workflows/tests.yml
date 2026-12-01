@@ -5,13 +5,6 @@ on:
     branches: [main, master]
   pull_request:
 
-# composer.json resolves the driver through a path repository (../laravel-manticore-eloquent),
-# so the package and the driver are checked out side by side and everything runs from the package.
-# TODO: ref: develop only has replaceWhereId() once feat/partial-replace is merged into it; until
-# then CI cannot go green. Pin the driver ref to a release tag once one exists.
-env:
-  DRIVER_REF: develop
-
 jobs:
   unit:
     runs-on: ubuntu-latest
@@ -34,11 +27,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: laravel-manticore-sync
-      - uses: actions/checkout@v4
-        with:
-          repository: Renato27/laravel-manticore-eloquent
-          ref: ${{ env.DRIVER_REF }}
-          path: laravel-manticore-eloquent
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -56,10 +44,15 @@ jobs:
 
   integration:
     runs-on: ubuntu-latest
-    name: Integration · live Manticore
+    strategy:
+      fail-fast: false
+      matrix:
+        # 28.6.6: oldest with UUID ids; 29.9.0: where the README's measurements were taken.
+        manticore: ['28.6.6', '29.9.0', 'latest']
+    name: Integration · Manticore ${{ matrix.manticore }}
     services:
       manticore:
-        image: manticoresearch/manticore
+        image: manticoresearch/manticore:${{ matrix.manticore }}
         ports:
           - 9306:9306
           - 9308:9308
@@ -67,11 +60,6 @@ jobs:
       - uses: actions/checkout@v4
         with:
           path: laravel-manticore-sync
-      - uses: actions/checkout@v4
-        with:
-          repository: Renato27/laravel-manticore-eloquent
-          ref: ${{ env.DRIVER_REF }}
-          path: laravel-manticore-eloquent
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.3'

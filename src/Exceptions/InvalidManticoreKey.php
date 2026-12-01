@@ -14,8 +14,8 @@ class InvalidManticoreKey extends InvalidArgumentException
     public static function forModel(string $model, mixed $key): static
     {
         return new static(sprintf(
-            'The key [%s] of %s cannot be a Manticore document id, which must be a positive integer. '
-            . 'Override manticoreKey() to map the model to an integer id (for example when using UUID keys).',
+            'The key [%s] of %s cannot be a Manticore document id, which must be a positive integer or a UUID '
+            . '(versions 1 to 8, not the nil UUID). Override manticoreKey() to map the model to one.',
             is_scalar($key) ? (string) $key : get_debug_type($key),
             $model,
         ));
