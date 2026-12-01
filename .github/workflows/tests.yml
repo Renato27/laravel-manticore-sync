@@ -50,6 +50,8 @@ jobs:
         # 28.6.6: oldest with UUID ids; 29.9.0: where the README's measurements were taken.
         manticore: ['28.6.6', '29.9.0', 'latest']
     name: Integration · Manticore ${{ matrix.manticore }}
+    permissions:
+      contents: write
     services:
       manticore:
         image: manticoresearch/manticore:${{ matrix.manticore }}
@@ -76,9 +78,26 @@ jobs:
           done
           echo 'Manticore did not come up' >&2
           exit 1
-      - name: Run integration tests
+      # Runs every suite, not only Integration, so its report is what the README's tests badge shows.
+      - name: Run every suite
         working-directory: laravel-manticore-sync
-        run: vendor/bin/pest --testsuite=Integration
+        run: vendor/bin/pest --log-junit build/junit.xml
         env:
           MANTICORE_HOST: 127.0.0.1
           MANTICORE_PORT: 9306
+      - name: Publish the tests badge
+        if: ${{ !cancelled() && matrix.manticore == 'latest' && github.event_name == 'push' && github.ref == 'refs/heads/master' }}
+        working-directory: laravel-manticore-sync
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          php .github/scripts/tests-badge.php build/junit.xml "$RUNNER_TEMP/tests.json"
+          cd "$RUNNER_TEMP"
+          git init -q -b badges badge
+          mv tests.json badge/
+          cd badge
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add tests.json
+          git commit -qm 'Update the tests badge'
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:badges
